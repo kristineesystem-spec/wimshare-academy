@@ -1,0 +1,12 @@
+{
+  "buildCommand": "next build",
+  "env": {
+    "JWT_SECRET": "@jwt_secret",
+    "EMAIL_HOST": "@email_host",
+    "EMAIL_PORT": "@email_port",
+    "EMAIL_USER": "@email_user",
+    "EMAIL_PASS": "@email_pass",
+    "EMAIL_FROM": "@email_from",
+    "NEXT_PUBLIC_ADMIN_PASSWORD": "@admin_password"
+  }
+}
