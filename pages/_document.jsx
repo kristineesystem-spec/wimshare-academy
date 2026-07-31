@@ -9,7 +9,7 @@ export default function Document() {
           rel="stylesheet"
         />
       </Head>
-      <body className="font-poppins bg-wimshare-background">
+      <body className="font-poppins bg-whimshare-background">
         <Main />
         <NextScript />
       </body>

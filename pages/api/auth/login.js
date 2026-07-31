@@ -1,6 +1,5 @@
-import { comparePasswords, generateVerificationCode } from '../../../lib/auth';
-import { getUserByEmail, updateUserVerification } from '../../../lib/db/queries';
-import { sendVerificationEmail } from '../../../lib/email';
+import { comparePasswords, generateToken } from '../../../lib/auth';
+import { getUserByEmail, updateLastLogin, updateUserProfile } from '../../../lib/db/queries';
 import { initializeDatabase } from '../../../lib/db/init';
 
 export default async function handler(req, res) {
@@ -14,33 +13,32 @@ export default async function handler(req, res) {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Missing email or password' });
+      return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
     const user = await getUserByEmail(email);
     if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
     const passwordMatch = await comparePasswords(password, user.password);
     if (!passwordMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid password' });
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
-    if (!user.emailVerified) {
-      return res.status(403).json({ success: false, message: 'Please verify your email first' });
+    await updateLastLogin(user.id);
+
+    const adminEmail = process.env.ADMIN_EMAIL;
+    if (adminEmail && email.toLowerCase() === adminEmail.toLowerCase() && user.role !== 'admin') {
+      await updateUserProfile(user.id, { role: 'admin' });
     }
 
-    // Generate new verification code for login
-    const verificationCode = generateVerificationCode();
-    await updateUserVerification(user.id, verificationCode);
-
-    // Send verification email
-    await sendVerificationEmail(email, verificationCode);
+    const token = generateToken(user.id);
 
     res.status(200).json({
       success: true,
-      message: 'Check your email for login verification code',
+      message: 'Login successful',
+      token,
       userId: user.id,
     });
   } catch (error) {

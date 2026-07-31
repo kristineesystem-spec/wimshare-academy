@@ -18,6 +18,119 @@ body {
   font-family: 'Poppins', sans-serif;
 }
 
+/* Theme system: each theme defines light-mode CSS variables on :root[data-theme="X"],
+   overridden by :root[data-theme="X"].dark for dark mode. Tailwind color utilities
+   (whimshare-*) reference these variables so no dark: variants are needed anywhere. */
+
+:root,
+:root[data-theme="soft-pink"] {
+  --color-primary: 232 139 163;
+  --color-secondary: 245 165 184;
+  --color-accent: 255 212 163;
+  --color-support: 201 228 222;
+  --color-background: 253 247 245;
+  --color-surface: 255 255 255;
+  --color-dark: 45 45 45;
+  --color-muted: 107 114 128;
+  --color-border: 229 231 235;
+}
+
+:root[data-theme="soft-pink"].dark {
+  --color-background: 24 20 22;
+  --color-surface: 38 32 35;
+  --color-dark: 245 240 242;
+  --color-muted: 176 168 171;
+  --color-border: 63 55 58;
+}
+
+:root[data-theme="ocean-blue"] {
+  --color-primary: 37 99 235;
+  --color-secondary: 14 165 233;
+  --color-accent: 45 212 191;
+  --color-support: 191 219 254;
+  --color-background: 240 249 255;
+  --color-surface: 255 255 255;
+  --color-dark: 15 23 42;
+  --color-muted: 100 116 139;
+  --color-border: 226 232 240;
+}
+
+:root[data-theme="ocean-blue"].dark {
+  --color-background: 10 20 30;
+  --color-surface: 22 34 48;
+  --color-dark: 236 245 255;
+  --color-muted: 148 163 184;
+  --color-border: 40 55 72;
+}
+
+:root[data-theme="forest-green"] {
+  --color-primary: 45 125 78;
+  --color-secondary: 74 158 111;
+  --color-accent: 200 176 120;
+  --color-support: 209 231 211;
+  --color-background: 246 250 246;
+  --color-surface: 255 255 255;
+  --color-dark: 33 45 36;
+  --color-muted: 107 128 110;
+  --color-border: 222 232 222;
+}
+
+:root[data-theme="forest-green"].dark {
+  --color-background: 16 22 17;
+  --color-surface: 26 36 28;
+  --color-dark: 231 240 231;
+  --color-muted: 156 175 158;
+  --color-border: 45 58 47;
+}
+
+:root[data-theme="minimalist"] {
+  --color-primary: 55 65 81;
+  --color-secondary: 107 114 128;
+  --color-accent: 156 163 175;
+  --color-support: 229 231 235;
+  --color-background: 249 250 251;
+  --color-surface: 255 255 255;
+  --color-dark: 17 24 39;
+  --color-muted: 107 114 128;
+  --color-border: 229 231 235;
+}
+
+:root[data-theme="minimalist"].dark {
+  --color-primary: 156 163 175;
+  --color-secondary: 209 213 219;
+  --color-background: 17 24 39;
+  --color-surface: 31 41 55;
+  --color-dark: 243 244 246;
+  --color-muted: 156 163 175;
+  --color-border: 55 65 81;
+}
+
+:root[data-theme="warm-sunset"] {
+  --color-primary: 234 88 12;
+  --color-secondary: 251 146 60;
+  --color-accent: 253 186 116;
+  --color-support: 254 215 170;
+  --color-background: 255 247 237;
+  --color-surface: 255 255 255;
+  --color-dark: 67 20 7;
+  --color-muted: 146 90 60;
+  --color-border: 254 215 170;
+}
+
+:root[data-theme="warm-sunset"].dark {
+  --color-background: 30 15 8;
+  --color-surface: 46 24 14;
+  --color-dark: 255 237 213;
+  --color-muted: 214 160 122;
+  --color-border: 74 40 20;
+}
+
+body {
+  background-color: rgb(var(--color-background));
+  color: rgb(var(--color-dark));
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -28,12 +141,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E88BA3;
+  background: rgb(var(--color-primary));
   border-radius: 5px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #F5A5B8;
+  background: rgb(var(--color-secondary));
 }
 
 button {
@@ -47,7 +160,7 @@ button:disabled {
 input:focus,
 textarea:focus,
 select:focus {
-  box-shadow: 0 0 0 3px rgba(232, 139, 163, 0.1);
+  box-shadow: 0 0 0 3px rgb(var(--color-primary) / 0.1);
 }
 
 @keyframes pulse {

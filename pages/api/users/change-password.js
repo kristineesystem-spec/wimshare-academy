@@ -1,12 +1,6 @@
-import { verifyToken, comparePasswords, hashPassword } from '../../../lib/auth';
+import { verifyToken, comparePasswords, hashPassword, extractToken } from '../../../lib/auth';
 import { getUserById, updateUserPassword } from '../../../lib/db/queries';
 import { initializeDatabase } from '../../../lib/db/init';
-
-function extractToken(authHeader) {
-  if (!authHeader) return null;
-  const parts = authHeader.split(' ');
-  return parts.length === 2 && parts[0] === 'Bearer' ? parts[1] : null;
-}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

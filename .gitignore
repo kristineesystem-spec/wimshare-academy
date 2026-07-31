@@ -25,6 +25,9 @@ data/
 *.sqlite
 *.sqlite3
 
+# Local-fallback uploaded files (used when BLOB_READ_WRITE_TOKEN is unset)
+public/uploads/
+
 # IDE
 .idea/
 .vscode/

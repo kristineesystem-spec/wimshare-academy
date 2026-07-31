@@ -14,10 +14,10 @@ export default function HomePage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-wimshare-background flex items-center justify-center">
+    <div className="min-h-screen bg-whimshare-background flex items-center justify-center">
       <div className="text-center">
-        <div className="text-4xl font-bold text-wimshare-primary mb-4">
-          Wimshare Academy
+        <div className="text-4xl font-bold text-whimshare-primary mb-4">
+          Whimshare Academy
         </div>
         <p className="text-gray-600 text-lg">Loading...</p>
       </div>

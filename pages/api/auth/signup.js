@@ -1,6 +1,5 @@
-import { hashPassword, generateVerificationCode } from '../../../lib/auth';
-import { createUser, getUserByEmail, updateUserVerification } from '../../../lib/db/queries';
-import { sendVerificationEmail } from '../../../lib/email';
+import { hashPassword } from '../../../lib/auth';
+import { createUser, getUserByEmail } from '../../../lib/db/queries';
 import { initializeDatabase } from '../../../lib/db/init';
 
 export default async function handler(req, res) {
@@ -11,9 +10,8 @@ export default async function handler(req, res) {
   try {
     await initializeDatabase();
 
-    const { email, fullName, country, password } = req.body;
+    const { email, fullName, country, password, phoneNumber } = req.body;
 
-    // Validation
     if (!email || !fullName || !country || !password) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
@@ -22,26 +20,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
     }
 
-    // Check if user already exists
     const existingUser = await getUserByEmail(email);
     if (existingUser) {
-      return res.status(400).json({ success: false, message: 'Email already registered' });
+      return res.status(409).json({ success: false, message: 'An account with this email already exists' });
     }
 
-    // Hash password and generate verification code
     const passwordHash = await hashPassword(password);
-    const verificationCode = generateVerificationCode();
-
-    // Create user
-    const userId = await createUser(email, fullName, country, passwordHash);
-    await updateUserVerification(userId, verificationCode);
-
-    // Send verification email
-    await sendVerificationEmail(email, verificationCode);
+    const userId = await createUser(email, fullName, country, passwordHash, phoneNumber || null);
 
     res.status(201).json({
       success: true,
-      message: 'Signup successful. Check your email for verification code.',
+      message: 'Signup successful! You can now log in.',
       userId,
     });
   } catch (error) {

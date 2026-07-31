@@ -1,12 +1,22 @@
-import { verifyToken } from '../../../lib/auth';
+import { verifyToken, extractToken } from '../../../lib/auth';
 import { getUserById, updateUserProfile } from '../../../lib/db/queries';
 import { initializeDatabase } from '../../../lib/db/init';
 
-function extractToken(authHeader) {
-  if (!authHeader) return null;
-  const parts = authHeader.split(' ');
-  return parts.length === 2 && parts[0] === 'Bearer' ? parts[1] : null;
+const PUBLIC_FIELDS = [
+  'id', 'email', 'fullName', 'country', 'phoneNumber', 'nickname',
+  'profilePhoto', 'coverPhoto', 'background', 'theme', 'darkMode',
+  'role', 'points', 'streakDays', 'createdAt',
+];
+
+function toPublicUser(user) {
+  const publicUser = {};
+  for (const field of PUBLIC_FIELDS) {
+    publicUser[field] = user[field];
+  }
+  return publicUser;
 }
+
+const EDITABLE_FIELDS = ['nickname', 'theme', 'darkMode', 'fullName', 'phoneNumber', 'country', 'background'];
 
 export default async function handler(req, res) {
   try {
@@ -28,26 +38,14 @@ export default async function handler(req, res) {
         return res.status(404).json({ success: false, message: 'User not found' });
       }
 
-      res.status(200).json({
-        success: true,
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          country: user.country,
-          nickname: user.nickname,
-          profilePhoto: user.profilePhoto,
-          coverPhoto: user.coverPhoto,
-          theme: user.theme,
-          createdAt: user.createdAt,
-        },
-      });
+      res.status(200).json({ success: true, user: toPublicUser(user) });
     } else if (req.method === 'PUT') {
-      const { nickname, theme } = req.body;
-
       const updates = {};
-      if (nickname !== undefined) updates.nickname = nickname;
-      if (theme !== undefined) updates.theme = theme;
+      for (const field of EDITABLE_FIELDS) {
+        if (req.body[field] !== undefined) {
+          updates[field] = field === 'darkMode' ? (req.body[field] ? 1 : 0) : req.body[field];
+        }
+      }
 
       if (Object.keys(updates).length === 0) {
         return res.status(400).json({ success: false, message: 'No updates provided' });
@@ -59,7 +57,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         success: true,
         message: 'Profile updated',
-        user: updatedUser,
+        user: toPublicUser(updatedUser),
       });
     } else {
       res.status(405).json({ success: false, message: 'Method not allowed' });
