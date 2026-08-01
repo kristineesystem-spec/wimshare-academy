@@ -16,6 +16,7 @@ export default function CourseDetailPage() {
   const [selectedLessonId, setSelectedLessonId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
 
   const [discussions, setDiscussions] = useState([]);
   const [newComment, setNewComment] = useState('');
@@ -113,6 +114,19 @@ export default function CourseDetailPage() {
     }
   };
 
+  const handleEnroll = async () => {
+    setEnrolling(true);
+    try {
+      await axios.post('/api/courses/enroll', { courseId: Number(id) }, { headers: authHeaders() });
+      await fetchAll();
+    } catch (error) {
+      console.error('Error enrolling in course:', error);
+      alert(error.response?.data?.message || 'Could not enroll in this course. Please try again.');
+    } finally {
+      setEnrolling(false);
+    }
+  };
+
   const handlePostComment = async (e) => {
     e.preventDefault();
     if (!newComment.trim()) return;
@@ -185,7 +199,7 @@ export default function CourseDetailPage() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-whimshare-dark mb-2">{course.title}</h1>
         <p className="text-whimshare-muted mb-3">{course.description}</p>
-        {enrollment && (
+        {enrollment ? (
           <div className="max-w-md">
             <div className="flex justify-between text-sm mb-1">
               <span className="font-semibold text-whimshare-dark">Course Progress</span>
@@ -200,6 +214,14 @@ export default function CourseDetailPage() {
               />
             </div>
           </div>
+        ) : (
+          <button
+            onClick={handleEnroll}
+            disabled={enrolling}
+            className="bg-whimshare-primary text-white px-6 py-2.5 rounded-lg font-semibold hover:shadow-md transition disabled:opacity-50"
+          >
+            {enrolling ? 'Enrolling...' : 'Enroll in this Course'}
+          </button>
         )}
       </div>
 
@@ -237,24 +259,73 @@ export default function CourseDetailPage() {
           </div>
 
           {selectedLesson && (
-            <div className="bg-whimshare-surface border border-whimshare-border rounded-xl p-6">
-              <h3 className="text-xl font-bold text-whimshare-dark mb-3">{selectedLesson.title}</h3>
+            <div className="bg-whimshare-surface border border-whimshare-border rounded-xl p-6 space-y-5">
+              <div>
+                <h3 className="text-xl font-bold text-whimshare-dark mb-3">{selectedLesson.title}</h3>
+                {selectedLesson.visualDescription && (
+                  <div className="bg-whimshare-background border border-dashed border-whimshare-border rounded-lg p-4 mb-4 text-sm text-whimshare-muted italic">
+                    🖼️ Visual: {selectedLesson.visualDescription}
+                  </div>
+                )}
+                <p className="text-whimshare-dark whitespace-pre-wrap">
+                  {selectedLesson.content || 'No content added for this lesson yet.'}
+                </p>
+              </div>
+
+              {selectedLesson.framework && (
+                <div className="bg-whimshare-primary/10 border-l-4 border-whimshare-primary rounded-lg p-4">
+                  <p className="text-xs font-bold text-whimshare-primary uppercase tracking-wide mb-1">Key Takeaway</p>
+                  <p className="text-whimshare-dark whitespace-pre-wrap">{selectedLesson.framework}</p>
+                </div>
+              )}
+
+              {selectedLesson.practicalExample && (
+                <div>
+                  <p className="text-sm font-bold text-whimshare-dark mb-2">📌 Practical Example</p>
+                  <p className="text-whimshare-dark whitespace-pre-wrap bg-whimshare-background rounded-lg p-4 text-sm">
+                    {selectedLesson.practicalExample}
+                  </p>
+                </div>
+              )}
+
+              {selectedLesson.template && (
+                <div>
+                  <p className="text-sm font-bold text-whimshare-dark mb-2">✅ Template / Checklist</p>
+                  <p className="text-whimshare-dark whitespace-pre-wrap bg-whimshare-background rounded-lg p-4 text-sm">
+                    {selectedLesson.template}
+                  </p>
+                </div>
+              )}
+
+              {selectedLesson.videoScript && (
+                <details className="group">
+                  <summary className="text-sm font-bold text-whimshare-dark mb-2 cursor-pointer select-none">
+                    🎬 Video Script (click to expand)
+                  </summary>
+                  <p className="text-whimshare-dark whitespace-pre-wrap bg-whimshare-background rounded-lg p-4 text-sm mt-2">
+                    {selectedLesson.videoScript}
+                  </p>
+                </details>
+              )}
+
               {selectedLesson.videoUrl && (
-                <p className="text-whimshare-muted text-sm mb-2">🎥 Video: {selectedLesson.videoUrl}</p>
+                <p className="text-whimshare-muted text-sm">🎥 Video: {selectedLesson.videoUrl}</p>
               )}
               {selectedLesson.pdfUrl && (
-                <p className="text-whimshare-muted text-sm mb-2">📄 PDF: {selectedLesson.pdfUrl}</p>
+                <p className="text-whimshare-muted text-sm">📄 PDF: {selectedLesson.pdfUrl}</p>
               )}
-              <p className="text-whimshare-dark whitespace-pre-wrap mb-4">
-                {selectedLesson.content || 'No content added for this lesson yet.'}
-              </p>
-              <button
-                onClick={handleMarkComplete}
-                disabled={completing || progress[selectedLessonId]}
-                className="bg-whimshare-primary text-white px-5 py-2 rounded-lg font-semibold hover:shadow-md transition disabled:opacity-50"
-              >
-                {progress[selectedLessonId] ? 'Completed ✓' : completing ? 'Saving...' : 'Mark as Complete'}
-              </button>
+
+              {enrollment ? (
+                <button
+                  onClick={handleMarkComplete}
+                  disabled={completing || progress[selectedLessonId]}
+                  className="bg-whimshare-primary text-white px-5 py-2 rounded-lg font-semibold hover:shadow-md transition disabled:opacity-50"
+                >
+                  {progress[selectedLessonId] ? 'Completed ✓' : completing ? 'Saving...' : 'Mark as Complete'}
+                </button>
+              ) : (
+                <p className="text-whimshare-muted text-sm italic">Enroll in this course above to track your progress.</p>
+              )}
             </div>
           )}
 

@@ -15,12 +15,18 @@ export default async function handler(req, res) {
     }
 
     const moduleId = Number(req.query.id);
-    const { title, content, videoUrl, pdfUrl, orderIndex } = req.body;
+    const {
+      title, content, videoUrl, pdfUrl, orderIndex,
+      framework, practicalExample, template, videoScript, visualDescription,
+    } = req.body;
     if (!title) {
       return res.status(400).json({ success: false, message: 'Title is required' });
     }
 
-    const id = await createLesson(moduleId, { title, content, videoUrl, pdfUrl, orderIndex });
+    const id = await createLesson(moduleId, {
+      title, content, videoUrl, pdfUrl, orderIndex,
+      framework, practicalExample, template, videoScript, visualDescription,
+    });
     res.status(201).json({ success: true, id });
   } catch (error) {
     console.error('Create lesson error:', error);

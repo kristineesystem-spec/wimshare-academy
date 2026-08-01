@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import axios from 'axios';
 import DashboardLayout from '../../components/DashboardLayout';
 
@@ -54,6 +55,7 @@ export default function CourseCatalogPage() {
       }
     } catch (error) {
       console.error('Error enrolling in course:', error);
+      alert(error.response?.data?.message || 'Could not enroll in this course. Please try again.');
     } finally {
       setEnrollingId(null);
     }
@@ -97,44 +99,48 @@ export default function CourseCatalogPage() {
                 key={course.id}
                 className="bg-whimshare-surface border border-whimshare-border rounded-xl overflow-hidden shadow-md hover:shadow-lg transition"
               >
-                <div
-                  className="h-40 bg-gradient-to-br from-whimshare-accent to-whimshare-support flex items-center justify-center"
-                  style={{
-                    backgroundImage: course.thumbnail ? `url(${course.thumbnail})` : undefined,
-                    backgroundSize: 'cover',
-                  }}
-                >
-                  {!course.thumbnail && <span className="text-4xl">✨</span>}
-                </div>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <h3 className="font-bold text-whimshare-dark text-lg">{course.title}</h3>
-                    {!!course.isPremium && (
-                      <span className="shrink-0 bg-whimshare-accent text-whimshare-dark text-xs font-bold px-2 py-1 rounded-full">
-                        Premium
-                      </span>
-                    )}
+                <Link href={`/courses/${course.id}`} className="block">
+                  <div
+                    className="h-40 bg-gradient-to-br from-whimshare-accent to-whimshare-support flex items-center justify-center"
+                    style={{
+                      backgroundImage: course.thumbnail ? `url(${course.thumbnail})` : undefined,
+                      backgroundSize: 'cover',
+                    }}
+                  >
+                    {!course.thumbnail && <span className="text-4xl">✨</span>}
                   </div>
-                  <p className="text-whimshare-muted text-sm mb-2">{course.description}</p>
-                  <div className="flex gap-2 mb-4 flex-wrap">
-                    {course.category && (
-                      <span className="inline-block bg-whimshare-accent/30 text-whimshare-dark text-xs px-3 py-1 rounded-full font-semibold">
-                        {course.category}
-                      </span>
-                    )}
-                    {course.level && (
-                      <span className="inline-block bg-whimshare-support/30 text-whimshare-dark text-xs px-3 py-1 rounded-full font-semibold">
-                        {course.level}
-                      </span>
-                    )}
+                  <div className="px-4 pt-4">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h3 className="font-bold text-whimshare-dark text-lg">{course.title}</h3>
+                      {!!course.isPremium && (
+                        <span className="shrink-0 bg-whimshare-accent text-whimshare-dark text-xs font-bold px-2 py-1 rounded-full">
+                          Premium
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-whimshare-muted text-sm mb-2">{course.description}</p>
+                    <div className="flex gap-2 mb-4 flex-wrap">
+                      {course.category && (
+                        <span className="inline-block bg-whimshare-accent/30 text-whimshare-dark text-xs px-3 py-1 rounded-full font-semibold">
+                          {course.category}
+                        </span>
+                      )}
+                      {course.level && (
+                        <span className="inline-block bg-whimshare-support/30 text-whimshare-dark text-xs px-3 py-1 rounded-full font-semibold">
+                          {course.level}
+                        </span>
+                      )}
+                    </div>
                   </div>
+                </Link>
+                <div className="px-4 pb-4">
                   {isEnrolled ? (
-                    <button
-                      disabled
-                      className="w-full bg-whimshare-support text-whimshare-dark py-2 rounded-lg font-semibold cursor-default"
+                    <Link
+                      href={`/courses/${course.id}`}
+                      className="block text-center w-full bg-whimshare-support text-whimshare-dark py-2 rounded-lg font-semibold hover:shadow-md transition"
                     >
-                      Enrolled ✓
-                    </button>
+                      Enrolled ✓ — View Course
+                    </Link>
                   ) : course.isPremium ? (
                     <button
                       onClick={() => alert('Premium checkout is coming soon!')}

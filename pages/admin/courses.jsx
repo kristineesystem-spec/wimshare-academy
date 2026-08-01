@@ -8,14 +8,99 @@ const EMPTY_COURSE = {
   instructor: '', thumbnail: '', isPremium: false, price: 0,
 };
 
+function LessonEditor({ lesson, authHeaders, onSaved, onDeleted, onCancel }) {
+  const [form, setForm] = useState({
+    title: lesson.title || '',
+    content: lesson.content || '',
+    framework: lesson.framework || '',
+    practicalExample: lesson.practicalExample || '',
+    template: lesson.template || '',
+    videoScript: lesson.videoScript || '',
+    visualDescription: lesson.visualDescription || '',
+    videoUrl: lesson.videoUrl || '',
+    pdfUrl: lesson.pdfUrl || '',
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await axios.put(`/api/lessons/${lesson.id}`, form, { headers: authHeaders() });
+      onSaved();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Delete lesson "${lesson.title}"? This cannot be undone.`)) return;
+    await axios.delete(`/api/lessons/${lesson.id}`, { headers: authHeaders() });
+    onDeleted();
+  };
+
+  const field = (key, label, rows = 3) => (
+    <div>
+      <label className="block text-xs font-semibold text-whimshare-muted mb-1">{label}</label>
+      <textarea
+        value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+        rows={rows}
+        className="w-full px-3 py-2 border-2 border-whimshare-border rounded-lg bg-whimshare-surface text-whimshare-dark text-sm"
+      />
+    </div>
+  );
+
+  return (
+    <div className="bg-whimshare-surface border-2 border-whimshare-primary rounded-lg p-4 space-y-3">
+      <div>
+        <label className="block text-xs font-semibold text-whimshare-muted mb-1">Title</label>
+        <input
+          type="text"
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          className="w-full px-3 py-2 border-2 border-whimshare-border rounded-lg bg-whimshare-surface text-whimshare-dark text-sm font-semibold"
+        />
+      </div>
+      {field('content', 'Main Content', 6)}
+      {field('framework', 'Framework / Key Takeaway', 2)}
+      {field('practicalExample', 'Practical Example', 4)}
+      {field('template', 'Template / Checklist', 4)}
+      {field('videoScript', 'Video Script', 8)}
+      {field('visualDescription', 'Visual Description', 2)}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-whimshare-muted mb-1">Video URL (optional)</label>
+          <input type="text" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} className="w-full px-3 py-2 border-2 border-whimshare-border rounded-lg bg-whimshare-surface text-whimshare-dark text-sm" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-whimshare-muted mb-1">PDF URL (optional)</label>
+          <input type="text" value={form.pdfUrl} onChange={(e) => setForm({ ...form, pdfUrl: e.target.value })} className="w-full px-3 py-2 border-2 border-whimshare-border rounded-lg bg-whimshare-surface text-whimshare-dark text-sm" />
+        </div>
+      </div>
+      <div className="flex gap-2 pt-2">
+        <button onClick={handleSave} disabled={saving} className="bg-whimshare-primary text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
+          {saving ? 'Saving...' : 'Save Lesson'}
+        </button>
+        <button onClick={onCancel} className="px-4 py-2 rounded-lg text-sm font-semibold text-whimshare-dark hover:bg-whimshare-background transition">
+          Cancel
+        </button>
+        <button onClick={handleDelete} className="ml-auto text-sm text-red-500 font-semibold hover:underline">
+          Delete Lesson
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function CourseContentManager({ course, authHeaders }) {
   const [content, setContent] = useState(null);
   const [moduleForm, setModuleForm] = useState({ title: '', description: '' });
   const [lessonForms, setLessonForms] = useState({});
+  const [editingLessonId, setEditingLessonId] = useState(null);
+  const [editingModuleId, setEditingModuleId] = useState(null);
+  const [moduleEditForm, setModuleEditForm] = useState({ title: '', description: '' });
 
   const fetchContent = async () => {
-    const token = localStorage.getItem('adminToken');
-    // content endpoint requires a regular user token for progress lookups; admin uses it read-only via a lightweight fallback
     try {
       const res = await axios.get(`/api/courses/${course.id}/content`, { headers: authHeaders() });
       setContent(res.data);
@@ -44,16 +129,82 @@ function CourseContentManager({ course, authHeaders }) {
     fetchContent();
   };
 
+  const startEditModule = (mod) => {
+    setEditingModuleId(mod.id);
+    setModuleEditForm({ title: mod.title, description: mod.description || '' });
+  };
+
+  const handleSaveModule = async (moduleId) => {
+    await axios.put(`/api/modules/${moduleId}`, moduleEditForm, { headers: authHeaders() });
+    setEditingModuleId(null);
+    fetchContent();
+  };
+
+  const handleDeleteModule = async (mod) => {
+    if (!confirm(`Delete module "${mod.title}" and all ${mod.lessons.length} lesson(s) inside it? This cannot be undone.`)) return;
+    await axios.delete(`/api/modules/${mod.id}`, { headers: authHeaders() });
+    fetchContent();
+  };
+
   if (!content) return <p className="text-whimshare-muted text-sm">Loading content...</p>;
 
   return (
     <div className="mt-4 pt-4 border-t border-whimshare-border space-y-4">
       {content.modules.map((mod) => (
         <div key={mod.id} className="bg-whimshare-background rounded-lg p-4">
-          <p className="font-semibold text-whimshare-dark mb-2">{mod.title}</p>
-          <ul className="text-sm text-whimshare-muted mb-3 list-disc list-inside">
-            {mod.lessons.map((l) => <li key={l.id}>{l.title}</li>)}
-          </ul>
+          {editingModuleId === mod.id ? (
+            <div className="space-y-2 mb-3">
+              <input
+                type="text"
+                value={moduleEditForm.title}
+                onChange={(e) => setModuleEditForm({ ...moduleEditForm, title: e.target.value })}
+                className="w-full px-3 py-1.5 border-2 border-whimshare-border rounded-lg bg-whimshare-surface text-whimshare-dark text-sm font-semibold"
+              />
+              <textarea
+                value={moduleEditForm.description}
+                onChange={(e) => setModuleEditForm({ ...moduleEditForm, description: e.target.value })}
+                rows={2}
+                placeholder="Module description"
+                className="w-full px-3 py-1.5 border-2 border-whimshare-border rounded-lg bg-whimshare-surface text-whimshare-dark text-sm"
+              />
+              <div className="flex gap-2">
+                <button onClick={() => handleSaveModule(mod.id)} className="bg-whimshare-primary text-white px-3 py-1.5 rounded-lg text-sm font-semibold">Save</button>
+                <button onClick={() => setEditingModuleId(null)} className="px-3 py-1.5 rounded-lg text-sm font-semibold text-whimshare-dark hover:bg-whimshare-surface transition">Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+              <p className="font-semibold text-whimshare-dark">{mod.title}</p>
+              <div className="flex gap-2">
+                <button onClick={() => startEditModule(mod)} className="text-xs text-whimshare-dark font-semibold hover:underline">Edit Module</button>
+                <button onClick={() => handleDeleteModule(mod)} className="text-xs text-red-500 font-semibold hover:underline">Delete Module</button>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-2 mb-3">
+            {mod.lessons.map((l) => (
+              editingLessonId === l.id ? (
+                <LessonEditor
+                  key={l.id}
+                  lesson={l}
+                  authHeaders={authHeaders}
+                  onSaved={() => { setEditingLessonId(null); fetchContent(); }}
+                  onDeleted={() => { setEditingLessonId(null); fetchContent(); }}
+                  onCancel={() => setEditingLessonId(null)}
+                />
+              ) : (
+                <button
+                  key={l.id}
+                  onClick={() => setEditingLessonId(l.id)}
+                  className="w-full text-left px-3 py-2 rounded-lg text-sm text-whimshare-dark bg-whimshare-surface hover:bg-whimshare-primary/10 transition border border-whimshare-border"
+                >
+                  {l.title}
+                </button>
+              )
+            ))}
+          </div>
+
           <div className="flex gap-2">
             <input
               type="text"
